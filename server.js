@@ -27,6 +27,39 @@ function cleanUser(user) {
   return { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt };
 }
 
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "\"": "&quot;",
+    "'": "&#039;"
+  })[character]);
+}
+
+async function sendContactEmail({ name, email, subject, message }) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) throw new Error("Email service is not configured.");
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      from: process.env.CONTACT_FROM_EMAIL || "NOVA WEAR <onboarding@resend.dev>",
+      to: [process.env.CONTACT_TO_EMAIL || "mindgames765@gmail.com"],
+      reply_to: email,
+      subject: `[NOVA WEAR] ${subject || "General enquiry"} — ${name}`,
+      html: `<h2>New NOVA WEAR contact message</h2><p><b>Name:</b> ${escapeHtml(name)}</p><p><b>Email:</b> ${escapeHtml(email)}</p><p><b>Subject:</b> ${escapeHtml(subject || "General enquiry")}</p><p><b>Message:</b></p><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>`
+    })
+  });
+  if (!response.ok) {
+    const details = await response.text();
+    throw new Error(`Email provider rejected the message (${response.status}). ${details.slice(0, 180)}`);
+  }
+}
+
 function requireAuth(req, res, next) {
   if (!req.session.userId) return res.status(401).json({ error: "Please log in." });
   next();
@@ -99,7 +132,13 @@ app.post("/api/contact", async (req, res) => {
   const db = await readDb();
   db.contacts.push({ id: `contact-${Date.now()}`, name, email, subject: subject || "General enquiry", message, createdAt: new Date().toISOString() });
   await writeDb(db);
-  res.status(201).json({ ok: true });
+  try {
+    await sendContactEmail({ name, email, subject, message });
+    res.status(201).json({ ok: true });
+  } catch (error) {
+    console.error("Contact email failed:", error);
+    res.status(502).json({ error: "The message was saved, but email delivery failed. Please try again later." });
+  }
 });
 
 app.post("/api/orders", async (req, res) => {
