@@ -6,6 +6,7 @@ const { initDb, readDb, writeDb } = require("./db");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const dbReady = initDb();
 
 const products = [
   { id: "nw-001", name: "Core Oversized Hoodie", category: "hoodies", price: 89, color: "Onyx", sizes: ["S", "M", "L", "XL"], image: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=900&q=85", description: "Heavyweight brushed cotton with a relaxed oversized silhouette." },
@@ -32,6 +33,14 @@ function requireAuth(req, res, next) {
 }
 
 app.use(express.json({ limit: "1mb" }));
+app.use(async (_req, _res, next) => {
+  try {
+    await dbReady;
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 app.use(cookieSession({
   name: "nova_session",
   secret: process.env.SESSION_SECRET || "nova-wear-demo-session-secret",
@@ -148,11 +157,11 @@ app.get("/api/orders/my", requireAuth, async (req, res) => {
 
 app.get("*", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 
-initDb().then(() => {
-  if (require.main === module) app.listen(PORT, () => console.log(`NOVA WEAR is running at http://localhost:${PORT}`));
-}).catch((error) => {
-  console.error("Database initialization failed:", error);
-  if (require.main === module) process.exit(1);
-});
+if (require.main === module) {
+  dbReady.then(() => app.listen(PORT, () => console.log(`NOVA WEAR is running at http://localhost:${PORT}`))).catch((error) => {
+    console.error("Database initialization failed:", error);
+    process.exit(1);
+  });
+}
 
 module.exports = app;
