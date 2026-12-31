@@ -106,9 +106,10 @@ function navigate(view, filter) {
 
 function openAuth(mode="login") {
   const login = mode==="login";
-  $("#authView").innerHTML = `<div class="auth-wrap"><p class="eyebrow">${login?"WELCOME BACK":"CREATE AN ACCOUNT"}</p><h2>${login?"Log in":"Sign up"}</h2><p class="muted">${login?"Access your orders and save your details.":"Create an account for a faster checkout."}</p><form id="authForm"><div class="form-grid">${login?"":'<div class="full"><label>Name</label><input name="name" required minlength="2"></div>'}<div class="full"><label>Email</label><input name="email" type="email" required></div><div class="full"><label>Password</label><input name="password" type="password" required minlength="6"></div></div><button class="auth-submit">${login?"Log in":"Create account"} →</button><div id="authError"></div></form><p class="form-switch">${login?"New here?":"Already have an account?"} <button id="authSwitch">${login?"Create an account":"Log in"}</button></p></div>`;
+  $("#authView").innerHTML = `<div class="auth-wrap"><p class="eyebrow">${login?"WELCOME BACK":"CREATE AN ACCOUNT"}</p><h2>${login?"Log in":"Sign up"}</h2><p class="muted">${login?"Access your orders and save your details.":"Create an account for a faster checkout."}</p><button class="google-btn" id="googleLogin"><span class="google-g">G</span> Continue with Google</button><div class="auth-divider"><span>or use email</span></div><form id="authForm"><div class="form-grid">${login?"":'<div class="full"><label>Name</label><input name="name" required minlength="2"></div>'}<div class="full"><label>Email</label><input name="email" type="email" required></div><div class="full"><label>Password</label><input name="password" type="password" required minlength="6"></div></div><button class="auth-submit">${login?"Log in":"Create account"} →</button><div id="authError"></div></form><p class="form-switch">${login?"New here?":"Already have an account?"} <button id="authSwitch">${login?"Create an account":"Log in"}</button></p></div>`;
   $("#authDialog").showModal();
   $("#authSwitch").onclick = () => openAuth(login?"signup":"login");
+  $("#googleLogin").onclick = () => { location.href = "/api/auth/google"; };
   $("#authForm").onsubmit = async e => { e.preventDefault(); const data=Object.fromEntries(new FormData(e.currentTarget)); try { const r=await api(login?"/api/auth/login":"/api/auth/signup",{method:"POST",body:JSON.stringify(data)}); user=r.user; $("#authDialog").close(); toast(login?"Welcome back":"Account created"); } catch(err) { $("#authError").innerHTML=`<p class="error">${err.message}</p>`; } };
 }
 
@@ -124,6 +125,9 @@ function openCheckout() {
 async function init() {
   products = await api("/api/products");
   const me = await api("/api/auth/me"); user=me.user;
+  const params = new URLSearchParams(location.search);
+  if (params.get("google") === "success") toast("Signed in with Google");
+  if (params.get("google") === "error") toast("Google sign-in failed. Please try again.");
   renderFeatured(); renderCart();
   $("#cartBtn").onclick=openCart; $("#closeCart").onclick=closeCart; $("#drawerOverlay").onclick=closeCart;
   $("#accountBtn").onclick=()=>user?showAccount():openAuth("login");

@@ -5,8 +5,12 @@ const bcrypt = require("bcryptjs");
 const { initDb, readDb, writeDb } = require("./db");
 
 const app = express();
+app.set("trust proxy", 1);
 const PORT = process.env.PORT || 3000;
 const dbReady = initDb();
+const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
+const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
+const GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo";
 
 const products = [
   { id: "nw-001", name: "Core Oversized Hoodie", category: "hoodies", price: 89, color: "Onyx", sizes: ["S", "M", "L", "XL"], image: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=900&q=85", description: "Heavyweight brushed cotton with a relaxed oversized silhouette." },
@@ -106,7 +110,7 @@ app.post("/api/auth/login", async (req, res) => {
   const password = String(req.body.password || "");
   const db = await readDb();
   const user = db.users.find((u) => u.email === email);
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) return res.status(401).json({ error: "Email or password is incorrect." });
+  if (!user || !user.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) return res.status(401).json({ error: "Email or password is incorrect." });
   req.session.userId = user.id;
   res.json({ user: cleanUser(user) });
 });
@@ -121,6 +125,76 @@ app.get("/api/auth/me", async (req, res) => {
   const db = await readDb();
   const user = db.users.find((u) => u.id === req.session.userId);
   res.json({ user: user ? cleanUser(user) : null });
+});
+
+app.get("/api/auth/google", (req, res) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const redirectUri = process.env.GOOGLE_REDIRECT_URI || `${req.protocol}://${req.get("host")}/api/auth/google/callback`;
+  if (!clientId) return res.status(503).send("Google sign-in is not configured yet.");
+  const state = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  req.session.googleOAuthState = state;
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    response_type: "code",
+    scope: "openid email profile",
+    access_type: "online",
+    prompt: "select_account",
+    state
+  });
+  res.redirect(`${GOOGLE_AUTH_URL}?${params}`);
+});
+
+app.get("/api/auth/google/callback", async (req, res) => {
+  const { code, state } = req.query;
+  if (!code || !state || state !== req.session.googleOAuthState) return res.status(400).send("Google sign-in could not be verified. Please try again.");
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const redirectUri = process.env.GOOGLE_REDIRECT_URI || `${req.protocol}://${req.get("host")}/api/auth/google/callback`;
+  if (!clientId || !clientSecret) return res.status(503).send("Google sign-in is not configured yet.");
+  try {
+    const tokenResponse = await fetch(GOOGLE_TOKEN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code: String(code),
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: redirectUri,
+        grant_type: "authorization_code"
+      })
+    });
+    const tokenData = await tokenResponse.json();
+    if (!tokenResponse.ok || !tokenData.access_token) throw new Error(tokenData.error_description || "Google authorization failed.");
+    const profileResponse = await fetch(GOOGLE_USERINFO_URL, {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` }
+    });
+    const profile = await profileResponse.json();
+    if (!profileResponse.ok || !profile.email || profile.email_verified === false) throw new Error(profile.error_description || "A verified Google email could not be loaded.");
+    const email = String(profile.email).trim().toLowerCase();
+    const db = await readDb();
+    let user = db.users.find((item) => item.email === email);
+    if (!user) {
+      user = {
+        id: `user-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name: String(profile.name || email.split("@")[0]).trim(),
+        email,
+        passwordHash: null,
+        googleId: profile.sub,
+        createdAt: new Date().toISOString()
+      };
+      db.users.push(user);
+    } else if (!user.googleId) {
+      user.googleId = profile.sub;
+    }
+    await writeDb(db);
+    req.session.userId = user.id;
+    req.session.googleOAuthState = null;
+    res.redirect("/?google=success");
+  } catch (error) {
+    console.error("Google sign-in failed:", error);
+    res.redirect("/?google=error");
+  }
 });
 
 app.post("/api/contact", async (req, res) => {
