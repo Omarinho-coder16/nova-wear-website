@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="NOVA WEAR — modern clothing, made for every day.">
+  <title>NOVA WEAR — Modern Clothing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="announcement">Free shipping on orders over $150 · Demo checkout enabled</div>
+  <header class="header">
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+    <a class="logo" href="#" data-view="home">NOVA<span>WEAR</span></a>
+    <nav class="nav" id="nav">
+      <a href="#" data-view="shop">Shop</a>
+      <a href="#new" data-view="shop" data-filter="new">New arrivals</a>
+      <a href="#contact" data-view="contact">Contact</a>
+      <a href="#orders" data-view="orders">Track order</a>
+    </nav>
+    <div class="header-actions">
+      <button id="accountBtn" aria-label="Account">Account</button>
+      <button id="cartBtn" aria-label="Cart">Bag <span id="cartCount">0</span></button>
+    </div>
+  </header>
+
+  <main id="app">
+    <section class="hero">
+      <div class="hero-copy reveal">
+        <p class="eyebrow">NEW SEASON / 2026</p>
+        <h1>Built for the<br><em>everyday.</em></h1>
+        <p>Considered essentials. Elevated silhouettes. Clothing that moves through your life without trying too hard.</p>
+        <button class="btn btn-dark" data-view="shop">Shop the collection <span>→</span></button>
+      </div>
+      <div class="hero-image">
+        <img src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1400&q=90" alt="Modern streetwear fashion">
+        <div class="hero-note">01 / CORE EDIT</div>
+      </div>
+    </section>
+
+    <section class="ticker"><div>ESSENTIALS · FUTURE CLASSICS · EVERYDAY UNIFORM · ESSENTIALS · FUTURE CLASSICS · EVERYDAY UNIFORM ·</div></section>
+
+    <section class="section" id="new">
+      <div class="section-heading">
+        <div><p class="eyebrow">THE CURRENT EDIT</p><h2>New arrivals</h2></div>
+        <button class="text-btn" data-view="shop">View all products →</button>
+      </div>
+      <div class="product-grid" id="featuredGrid"></div>
+    </section>
+
+    <section class="editorial">
+      <div class="editorial-image"><img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=85" alt="Clothing collection"></div>
+      <div class="editorial-copy">
+        <p class="eyebrow">OUR PHILOSOPHY</p>
+        <h2>Less noise.<br>More intention.</h2>
+        <p>We make versatile pieces with thoughtful proportions, durable fabrics, and a focus on how clothes feel in real life.</p>
+        <button class="text-btn" data-view="contact">Our story →</button>
+      </div>
+    </section>
+
+    <section class="section category-section">
+      <div class="section-heading"><div><p class="eyebrow">SHOP BY CATEGORY</p><h2>Find your uniform</h2></div></div>
+      <div class="category-grid">
+        <button class="category-card" data-category="hoodies"><img src="https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=800&q=85" alt="Hoodies"><span>Hoodies <b>→</b></span></button>
+        <button class="category-card" data-category="tees"><img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=85" alt="T-shirts"><span>T-shirts <b>→</b></span></button>
+        <button class="category-card" data-category="pants"><img src="https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=800&q=85" alt="Pants"><span>Pants <b>→</b></span></button>
+      </div>
+    </section>
+
+    <section class="newsletter">
+      <p class="eyebrow">NOVA NOTES</p><h2>Stay in the know.</h2>
+      <p>New drops, studio stories, and private offers. No clutter.</p>
+      <form id="newsletterForm"><input type="email" required placeholder="Email address" aria-label="Email address"><button>Join →</button></form>
+      <small id="newsletterMessage"></small>
+    </section>
+  </main>
+
+  <footer>
+    <a class="logo footer-logo" href="#" data-view="home">NOVA<span>WEAR</span></a>
+    <div><h4>Explore</h4><a href="#" data-view="shop">Shop all</a><a href="#new" data-view="shop">New arrivals</a><a href="#orders" data-view="orders">Track order</a></div>
+    <div><h4>Help</h4><a href="#" data-view="contact">Contact</a><a href="#" data-view="contact">Shipping & returns</a><a href="#" data-view="contact">Size guide</a></div>
+    <div><h4>Follow</h4><a href="#">Instagram</a><a href="#">TikTok</a><a href="#">Pinterest</a></div>
+    <p class="copyright">© 2026 NOVA WEAR. Demo ecommerce experience.</p>
+  </footer>
+
+  <div class="drawer-overlay" id="drawerOverlay"></div>
+  <aside class="cart-drawer" id="cartDrawer">
+    <div class="drawer-head"><h2>Your bag</h2><button id="closeCart">×</button></div>
+    <div id="cartItems" class="cart-items"></div>
+    <div class="cart-footer" id="cartFooter"></div>
+  </aside>
+
+  <dialog id="authDialog" class="modal">
+    <button class="modal-close" data-close="authDialog">×</button>
+    <div id="authView"></div>
+  </dialog>
+  <dialog id="checkoutDialog" class="modal checkout-modal">
+    <button class="modal-close" data-close="checkoutDialog">×</button>
+    <div id="checkoutView"></div>
+  </dialog>
+  <dialog id="productDialog" class="modal product-modal">
+    <button class="modal-close" data-close="productDialog">×</button>
+    <div id="productView"></div>
+  </dialog>
+  <div class="toast" id="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
